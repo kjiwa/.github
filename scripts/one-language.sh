@@ -5,7 +5,7 @@ readonly PROGRAM="${0##*/}"
 readonly WORKFLOW_PATTERN='^[[:space:]]*(-[[:space:]]+)?run:[[:space:]]*[|>]'
 readonly WORKFLOW_RULE='multi-line run block belongs in a script'
 readonly SHELL_PATTERN="^[[:space:]]*([^#[:space:]].*[[:space:]])?(jq|awk)[[:space:]][^']*'([^']*'[^']*')*[^']*\$"
-readonly SHELL_RULE='multi-line jq or awk program belongs in its own file'
+readonly SHELL_RULE='multi-line program belongs in its own file (jq, awk)'
 
 _usage() {
   printf 'usage: %s [<dir>]\n' "$PROGRAM" >&2

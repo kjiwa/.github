@@ -1,0 +1,109 @@
+import os
+import subprocess
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+PATH_SCRIPTS = ("ci-home-paths.sh", "ci-owner-paths.sh")
+OWNER = "acme-invented"
+NOREPLY = "1+dev@users.noreply.github.com"
+
+
+def git(root, *args, env=None):
+    return subprocess.run(
+        ["git", "-C", str(root), "-c", "commit.gpgsign=false", *args],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=env,
+    ).stdout.strip()
+
+
+def make_repo(root, files, email=NOREPLY):
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    git(root, "add", "-A")
+    commit(root, email)
+
+
+def commit(root, email):
+    git(
+        root,
+        "-c", "user.name=Dev",
+        "-c", f"user.email={email}",
+        "commit", "-q", "--allow-empty", "-m", "change",
+    )
+
+
+def run(script, cwd, **env):
+    return subprocess.run(
+        ["sh", str(SCRIPTS / script)],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "OWNER": OWNER, **env},
+    )
+
+
+def test_path_scripts_outside_a_repository_fail(tmp_path):
+    for script in PATH_SCRIPTS:
+        assert run(script, tmp_path).returncode != 0, script
+
+
+def test_commit_emails_with_unknown_base_fails(tmp_path):
+    make_repo(tmp_path, {"a.txt": "x\n"})
+    head = git(tmp_path, "rev-parse", "HEAD")
+    result = run("ci-commit-emails.sh", tmp_path, BASE_SHA="0" * 40, HEAD_SHA=head)
+    assert result.returncode != 0
+
+
+def test_commit_emails_outside_a_repository_fails(tmp_path):
+    result = run("ci-commit-emails.sh", tmp_path, BASE_SHA="a" * 40, HEAD_SHA="b" * 40)
+    assert result.returncode != 0
+
+
+def test_clean_repository_passes_path_scripts(tmp_path):
+    make_repo(tmp_path, {"a.txt": "nothing here\n", "b.txt": "/home/runner\n"})
+    for script in PATH_SCRIPTS:
+        result = run(script, tmp_path)
+        assert result.returncode == 0, script
+        assert result.stdout == ""
+
+
+def test_home_path_fails_with_annotation(tmp_path):
+    make_repo(tmp_path, {"a.txt": "see /home/zyxwv/notes\n"})
+    result = run("ci-home-paths.sh", tmp_path)
+    assert result.returncode == 1
+    assert result.stdout == "::error::machine-local path found: a.txt:1:/home/zyxwv\n"
+
+
+def test_owner_path_fails_with_annotation(tmp_path):
+    make_repo(tmp_path, {"a.txt": f"cd ~/src/{OWNER}\n"})
+    result = run("ci-owner-paths.sh", tmp_path)
+    assert result.returncode == 1
+    assert result.stdout.startswith(
+        "::error::owner-specific path or identifier found: a.txt:1:"
+    )
+
+
+def test_noreply_commits_pass(tmp_path):
+    make_repo(tmp_path, {"a.txt": "x\n"})
+    base = git(tmp_path, "rev-parse", "HEAD")
+    commit(tmp_path, NOREPLY)
+    head = git(tmp_path, "rev-parse", "HEAD")
+    result = run("ci-commit-emails.sh", tmp_path, BASE_SHA=base, HEAD_SHA=head)
+    assert result.returncode == 0
+    assert result.stdout == ""
+
+
+def test_non_noreply_commit_fails_with_annotation(tmp_path):
+    make_repo(tmp_path, {"a.txt": "x\n"})
+    base = git(tmp_path, "rev-parse", "HEAD")
+    commit(tmp_path, "dev@example.invalid")
+    head = git(tmp_path, "rev-parse", "HEAD")
+    result = run("ci-commit-emails.sh", tmp_path, BASE_SHA=base, HEAD_SHA=head)
+    assert result.returncode == 1
+    assert result.stdout.startswith("::error::commit uses a non-noreply email: ")
+    assert "dev@example.invalid" in result.stdout
