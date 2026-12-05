@@ -25,9 +25,9 @@ Default community health files and shared GitHub Actions workflows for
   requests, whose runs get no repository secrets, and reports as
   `privacy / denylist` when the caller's job is named `privacy`.
 - `.github/workflows/one-language.yml`, a reusable workflow that fails the run
-  if a workflow or `action.yml` holds a multi-line `run:` block, or a `.sh`
-  file holds a multi-line `jq` or `awk` program. A caller opts in by calling
-  it.
+  if a workflow or an action file (`action.yml`, `action.yaml`) holds a
+  multi-line `run:` block, or a `.sh` file holds a multi-line `jq` or `awk`
+  program. A caller opts in by calling it.
 - `.github/workflows/dependabot-automerge.yml`, a reusable workflow that
   enables squash auto-merge on a Dependabot pull request when its update is a
   patch or minor bump. The caller's required checks gate the merge; a major

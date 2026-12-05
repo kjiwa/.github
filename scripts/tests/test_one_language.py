@@ -78,6 +78,36 @@ def test_shell_comment_passes(tmp_path):
     assert run(tmp_path).returncode == 0
 
 
+def test_shell_program_opened_after_punctuation_fails(tmp_path):
+    openings = ("x=$(awk '", "cat f |jq '", "/usr/bin/awk '", 'awk -v s="it\'s" \'')
+    for opening in openings:
+        root = tmp_path / str(openings.index(opening))
+        make_repo(root, {"a.sh": f"#!/bin/sh\n{opening}\n  body\n' f\n"})
+        result = run(root)
+        assert result.returncode == 1, opening
+        assert result.stdout.startswith("a.sh:2: "), opening
+
+
+def test_shell_apostrophe_in_double_quotes_passes(tmp_path):
+    lines = (
+        'awk "{ print \\"don\'t\\" }" f',
+        "jq '.a' f; echo \"it's\"",
+        "gawk 'x",
+        "x=report.awk 'x",
+    )
+    make_repo(tmp_path, {"a.sh": "#!/bin/sh\n" + "\n".join(lines) + "\n"})
+    result = run(tmp_path)
+    assert result.stdout == ""
+    assert result.returncode == 0
+
+
+def test_action_yaml_block_scalar_fails(tmp_path):
+    make_repo(tmp_path, {"tools/x/action.yaml": WORKFLOW_BLOCK})
+    result = run(tmp_path)
+    assert result.returncode == 1
+    assert "tools/x/action.yaml:4: " in result.stdout
+
+
 def test_block_scalar_outside_workflows_passes(tmp_path):
     make_repo(tmp_path, {"config/other.yml": WORKFLOW_BLOCK})
     assert run(tmp_path).returncode == 0

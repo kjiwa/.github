@@ -4,7 +4,9 @@ set -eu
 readonly PROGRAM="${0##*/}"
 readonly WORKFLOW_PATTERN='^[[:space:]]*(-[[:space:]]+)?run:[[:space:]]*[|>]'
 readonly WORKFLOW_RULE='multi-line run block belongs in a script'
-readonly SHELL_PATTERN="^[[:space:]]*([^#[:space:]].*[[:space:]])?(jq|awk)[[:space:]][^']*'([^']*'[^']*')*[^']*\$"
+# A program is open when, after jq or awk, the complete "..." and '...' spans are
+# followed by a ' that the line never closes.
+readonly SHELL_PATTERN="^[[:space:]]*(([^#[:space:]].*)?[^[:alnum:]_.#-])?(jq|awk)[[:space:]]([^'\"]|\"([^\"\\\\]|\\\\.)*\"|'[^']*')*'[^']*\$"
 readonly SHELL_RULE='multi-line program belongs in its own file (jq, awk)'
 
 _usage() {
@@ -40,7 +42,8 @@ main() {
 
   _main_rc=0
   _scan "$_main_dir" "$WORKFLOW_PATTERN" "$WORKFLOW_RULE" \
-    '.github/workflows/*.yml' '.github/workflows/*.yaml' ':(glob)**/action.yml' || _main_rc=$?
+    '.github/workflows/*.yml' '.github/workflows/*.yaml' \
+    ':(glob)**/action.yml' ':(glob)**/action.yaml' || _main_rc=$?
   if [ "$_main_rc" -eq 2 ]; then
     exit 2
   fi
