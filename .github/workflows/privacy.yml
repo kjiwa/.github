@@ -2,6 +2,15 @@ name: privacy
 
 on:
   workflow_call:
+    inputs:
+      denylist:
+        description: Scan the tree and history for the strings in the PRIVACY_DENYLIST secret
+        type: boolean
+        default: false
+    secrets:
+      PRIVACY_DENYLIST:
+        description: One fixed string per line; required when the denylist input is true
+        required: false
 
 permissions:
   contents: read
@@ -41,3 +50,23 @@ jobs:
         env:
           GITLEAKS_VERSION: 8.30.1
         run: sh .workflow-source/scripts/ci-gitleaks.sh
+
+  denylist:
+    if: inputs.denylist && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .workflow-source
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Check the tree and history for denylisted strings
+        env:
+          PRIVACY_DENYLIST: ${{ secrets.PRIVACY_DENYLIST }}
+        run: sh .workflow-source/scripts/ci-denylist.sh

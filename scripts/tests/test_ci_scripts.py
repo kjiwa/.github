@@ -109,3 +109,53 @@ def test_non_noreply_commit_fails_with_annotation(tmp_path):
     assert result.returncode == 1
     assert result.stdout.startswith("::error::commit uses a non-noreply email: ")
     assert "dev@example.invalid" in result.stdout
+
+
+TERM = "zyxwv-invented-term"
+
+
+def run_denylist(cwd, secret):
+    return run("ci-denylist.sh", cwd, PRIVACY_DENYLIST=secret)
+
+
+def test_denylist_with_empty_secret_fails_with_message(tmp_path):
+    make_repo(tmp_path, {"a.txt": "x\n"})
+    result = run_denylist(tmp_path, "")
+    assert result.returncode == 1
+    assert result.stderr == "PRIVACY_DENYLIST secret is empty\n"
+
+
+def test_denylist_clean_repository_passes(tmp_path):
+    make_repo(tmp_path, {"a.txt": "nothing here\n"})
+    result = run_denylist(tmp_path, TERM)
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+
+def test_denylist_tree_hit_fails_without_printing_the_term(tmp_path):
+    make_repo(tmp_path, {"a.txt": f"see {TERM}\n"})
+    result = run_denylist(tmp_path, TERM)
+    assert result.returncode == 1
+    assert result.stdout.startswith("a.txt:1\n")
+    assert TERM not in result.stdout + result.stderr
+
+
+def test_denylist_history_only_hit_fails(tmp_path):
+    make_repo(tmp_path, {"a.txt": f"see {TERM}\n"})
+    git(tmp_path, "rm", "-q", "a.txt")
+    commit(tmp_path, NOREPLY)
+    removed = git(tmp_path, "rev-parse", "HEAD")
+    added = git(tmp_path, "rev-parse", "HEAD~1")
+    result = run_denylist(tmp_path, TERM)
+    assert result.returncode == 1
+    assert result.stdout.split() == [removed, added]
+
+
+def test_denylist_reports_both_scans(tmp_path):
+    make_repo(tmp_path, {"a.txt": f"see {TERM}\n"})
+    result = run_denylist(tmp_path, TERM)
+    assert result.stdout.split() == ["a.txt:1", git(tmp_path, "rev-parse", "HEAD")]
+
+
+def test_denylist_outside_a_repository_is_an_error(tmp_path):
+    result = run_denylist(tmp_path, TERM)
+    assert result.returncode == 2
