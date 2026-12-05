@@ -6,6 +6,8 @@ SCRIPTS = Path(__file__).resolve().parents[1]
 PATH_SCRIPTS = ("ci-home-paths.sh", "ci-owner-paths.sh")
 OWNER = "acme-invented"
 NOREPLY = "1+dev@users.noreply.github.com"
+# Assembled so this file passes ci-home-paths.sh in its own repository.
+HOME_PATH = "/" + "home/zyxwv"
 
 
 def git(root, *args, env=None):
@@ -73,10 +75,10 @@ def test_clean_repository_passes_path_scripts(tmp_path):
 
 
 def test_home_path_fails_with_annotation(tmp_path):
-    make_repo(tmp_path, {"a.txt": "see /home/zyxwv/notes\n"})
+    make_repo(tmp_path, {"a.txt": f"see {HOME_PATH}/notes\n"})
     result = run("ci-home-paths.sh", tmp_path)
     assert result.returncode == 1
-    assert result.stdout == "::error::machine-local path found: a.txt:1:/home/zyxwv\n"
+    assert result.stdout == f"::error::machine-local path found: a.txt:1:{HOME_PATH}\n"
 
 
 def test_owner_path_fails_with_annotation(tmp_path):
