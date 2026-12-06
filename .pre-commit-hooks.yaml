@@ -1,0 +1,9 @@
+- id: denylist
+  name: denylist
+  description: Scan the tree and history for the strings in PRIVACY_DENYLIST_FILE
+  language: unsupported_script
+  entry: scripts/denylist-hook.sh
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push]
+  minimum_pre_commit_version: 4.4.0

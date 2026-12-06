@@ -38,3 +38,16 @@ ci_scan_paths() {
   fi
   ci_report "$_ci_scan_paths_message" "$_ci_scan_paths_kept"
 }
+
+# Runs the tree and history scans of list $2 with the denylist.sh in directory
+# $1. Both run; returns the higher status.
+denylist_scan_all() {
+  _denylist_scan_all_tree=0
+  _denylist_scan_all_history=0
+  sh "$1/denylist.sh" "$2" || _denylist_scan_all_tree=$?
+  sh "$1/denylist.sh" --history "$2" || _denylist_scan_all_history=$?
+  if [ "$_denylist_scan_all_tree" -gt "$_denylist_scan_all_history" ]; then
+    return "$_denylist_scan_all_tree"
+  fi
+  return "$_denylist_scan_all_history"
+}

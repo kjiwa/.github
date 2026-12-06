@@ -32,11 +32,13 @@ Default community health files and shared GitHub Actions workflows for
   enables squash auto-merge on a Dependabot pull request when its update is a
   patch or minor bump. The caller's required checks gate the merge; a major
   bump is left for manual review.
-- `scripts/`, the checks the reusable workflows run, as POSIX sh. The
-  workflows check out this repository at the called commit to run them. They
-  are tested by `scripts/tests`; a contributor runs `shellcheck -s sh -x
-  scripts/*.sh` and `pytest scripts/tests` (`pip install -r
-  requirements-dev.txt` provides both).
+- `.pre-commit-hooks.yaml`, a `denylist` pre-push hook that runs the same
+  tree and history scans as the `denylist` job, before a push.
+- `scripts/`, the checks the reusable workflows and the hook run, as POSIX
+  sh. The workflows check out this repository at the called commit to run
+  them. They are tested by `scripts/tests`; a contributor runs
+  `shellcheck -s sh -x scripts/*.sh` and `pytest scripts/tests`
+  (`pip install -r requirements-dev.txt` provides both).
 
 ## Using a shared workflow from another repo
 
@@ -58,3 +60,22 @@ The auto-merge caller is a `pull_request` workflow whose job needs
 
 Callers pin a full commit SHA of `main` with a `# main` comment, like every
 other action, and Dependabot's `github-actions` ecosystem raises the bump.
+
+## Using the pre-push hook from another repo
+
+Add the hook to `.pre-commit-config.yaml` (pre-commit 4.4.0 or later):
+
+```yaml
+default_install_hook_types: [pre-commit, pre-push]
+repos:
+  - repo: https://github.com/kjiwa/.github
+    rev: <commit SHA> # main
+    hooks:
+      - id: denylist
+```
+
+Run `pre-commit install`, and set `PRIVACY_DENYLIST_FILE` to the path of a
+list kept outside the repository: one fixed string per line, with blank and
+`#` lines ignored. A push is refused when the variable is unset, the file is
+unreadable, or a listed string is in the tracked files or the history. The
+output is file and line locations and commit hashes, not the matched line.
