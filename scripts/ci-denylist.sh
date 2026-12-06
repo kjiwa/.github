@@ -4,6 +4,9 @@ set -eu
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 readonly SCRIPT_DIR
 
+# shellcheck source=scripts/lib.sh
+. "$SCRIPT_DIR/lib.sh"
+
 main() {
   if [ -z "${PRIVACY_DENYLIST:-}" ]; then
     printf 'PRIVACY_DENYLIST secret is empty\n' >&2
@@ -17,14 +20,7 @@ main() {
   trap 'exit 143' TERM
   printf '%s\n' "$PRIVACY_DENYLIST" >"$_main_list"
 
-  _main_tree=0
-  _main_history=0
-  sh "$SCRIPT_DIR/denylist.sh" "$_main_list" || _main_tree=$?
-  sh "$SCRIPT_DIR/denylist.sh" --history "$_main_list" || _main_history=$?
-  if [ "$_main_tree" -gt "$_main_history" ]; then
-    exit "$_main_tree"
-  fi
-  exit "$_main_history"
+  denylist_scan_all "$SCRIPT_DIR" "$_main_list"
 }
 
 main "$@"
