@@ -18,7 +18,8 @@ jobs:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: .workflow-source
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            actions
           persist-credentials: false
-      - name: Check that each file holds one language
-        run: sh .workflow-source/scripts/one-language.sh
+      - uses: ./.workflow-source/actions/one-language
