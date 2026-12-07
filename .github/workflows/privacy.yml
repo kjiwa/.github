@@ -28,28 +28,11 @@ jobs:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: .workflow-source
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            actions
           persist-credentials: false
-      - name: Check for machine-local home directory paths
-        run: sh .workflow-source/scripts/ci-home-paths.sh
-      - name: Check for home-relative paths and identifiers naming the owner
-        env:
-          OWNER: ${{ github.repository_owner }}
-        run: sh .workflow-source/scripts/ci-owner-paths.sh
-      - name: Check commit author and committer emails
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: sh .workflow-source/scripts/ci-commit-emails.sh
-      # The CLI, not gitleaks-action: the action calls the PR-commits API with
-      # GITHUB_TOKEN, which a caller's contents-only permissions deny, and
-      # Dependabot and fork PRs get a read-only token regardless. A flagged
-      # value that is not a secret goes in the caller's .gitleaksignore.
-      - name: Check history for secrets
-        env:
-          GITLEAKS_VERSION: 8.30.1
-        run: sh .workflow-source/scripts/ci-gitleaks.sh
+      - uses: ./.workflow-source/actions/privacy
 
   denylist:
     if: inputs.denylist && github.actor != 'dependabot[bot]'

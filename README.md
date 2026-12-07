@@ -32,11 +32,14 @@ Default community health files and shared GitHub Actions workflows for
   enables squash auto-merge on a Dependabot pull request when its update is a
   patch or minor bump. The caller's required checks gate the merge; a major
   bump is left for manual review.
+- Composite actions `actions/privacy` and `actions/one-language`, the steps of
+  the `privacy` and `one-language` jobs above (not `denylist`), for a caller
+  that runs them as steps of its own job.
 - `.pre-commit-hooks.yaml`, a `denylist` pre-push hook that runs the same
   tree and history scans as the `denylist` job, before a push.
-- `scripts/`, the checks the reusable workflows and the hook run, as POSIX
-  sh. The workflows check out this repository at the called commit to run
-  them. They are tested by `scripts/tests`; a contributor runs
+- `scripts/`, the checks the composite actions, the `denylist` job and the
+  hook run, as POSIX sh. The workflows check out this repository at the called
+  commit to run them. They are tested by `scripts/tests`; a contributor runs
   `shellcheck -s sh -x scripts/*.sh` and `pytest scripts/tests`
   (`pip install -r requirements-dev.txt` provides both).
 
@@ -52,6 +55,17 @@ jobs:
       PRIVACY_DENYLIST: ${{ secrets.PRIVACY_DENYLIST }}
   one-language:
     uses: kjiwa/.github/.github/workflows/one-language.yml@<commit SHA> # main
+```
+
+As steps of the caller's own job, after a full-history checkout:
+
+```yaml
+steps:
+  - uses: actions/checkout@<commit SHA> # v7
+    with:
+      fetch-depth: 0
+  - uses: kjiwa/.github/actions/one-language@<commit SHA> # main
+  - uses: kjiwa/.github/actions/privacy@<commit SHA> # main
 ```
 
 The auto-merge caller is a `pull_request` workflow whose job needs

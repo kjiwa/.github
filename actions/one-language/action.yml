@@ -1,0 +1,9 @@
+name: one-language
+description: Fail when a workflow, action or shell file embeds a multi-line program.
+
+runs:
+  using: composite
+  steps:
+    - name: Check that each file holds one language
+      shell: sh
+      run: sh "$GITHUB_ACTION_PATH/../../scripts/one-language.sh"

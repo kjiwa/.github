@@ -1,0 +1,30 @@
+name: privacy
+description: Home paths, owner identifiers, commit emails and secrets. Needs a full-history checkout.
+
+runs:
+  using: composite
+  steps:
+    - name: Check for machine-local home directory paths
+      shell: sh
+      run: sh "$GITHUB_ACTION_PATH/../../scripts/ci-home-paths.sh"
+    - name: Check for home-relative paths and identifiers naming the owner
+      shell: sh
+      env:
+        OWNER: ${{ github.repository_owner }}
+      run: sh "$GITHUB_ACTION_PATH/../../scripts/ci-owner-paths.sh"
+    - name: Check commit author and committer emails
+      if: github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner
+      shell: sh
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: sh "$GITHUB_ACTION_PATH/../../scripts/ci-commit-emails.sh"
+    # The CLI, not gitleaks-action: the action calls the PR-commits API with
+    # GITHUB_TOKEN, which a caller's contents-only permissions deny, and
+    # Dependabot and fork PRs get a read-only token regardless. A flagged
+    # value that is not a secret goes in the caller's .gitleaksignore.
+    - name: Check history for secrets
+      shell: sh
+      env:
+        GITLEAKS_VERSION: 8.30.1
+      run: sh "$GITHUB_ACTION_PATH/../../scripts/ci-gitleaks.sh"
