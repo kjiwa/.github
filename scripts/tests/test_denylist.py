@@ -119,6 +119,58 @@ def test_history_prints_commit_hashes_only(repo):
     assert scan(repo, "--history", "../list", "b.txt").returncode == 0
 
 
+def test_history_all_scans_every_ref(repo):
+    track(repo, "a.txt", "clean\n")
+    git(repo, "commit", "-q", "-m", "add")
+    git(repo, "switch", "-q", "-c", "side")
+    track(repo, "b.txt", SECRET + "\n")
+    git(repo, "commit", "-q", "-m", "side")
+    side = git(repo, "rev-parse", "HEAD")
+    git(repo, "switch", "-q", "main")
+    assert scan(repo, "--history", "../list").returncode == 0
+    done = scan(repo, "--history", "--all", "../list")
+    assert (done.returncode, done.stdout) == (1, side + "\n")
+
+
+def test_history_all_reads_every_message_despite_pathspecs(repo):
+    track(repo, "a.txt", "clean\n")
+    git(repo, "commit", "-q", "-m", "add")
+    git(repo, "commit", "-q", "--allow-empty", "-m", f"empty {SECRET}")
+    empty = git(repo, "rev-parse", "HEAD")
+    track(repo, "LICENSE", SECRET + "\n")
+    git(repo, "commit", "-q", "-m", f"license {SECRET}")
+    license_only = git(repo, "rev-parse", "HEAD")
+    done = scan(repo, "--history", "--all", "../list", ":(exclude)LICENSE")
+    assert done.returncode == 1
+    assert done.stdout.split() == [license_only, empty]
+
+
+def test_history_all_reads_tag_messages_and_ref_names(repo):
+    track(repo, "a.txt", "clean\n")
+    git(repo, "commit", "-q", "-m", "add")
+    head = git(repo, "rev-parse", "HEAD")
+    git(repo, "tag", "-a", "v1", "-m", f"release {SECRET}")
+    tag = git(repo, "rev-parse", "v1")
+    done = scan(repo, "--history", "--all", "../list")
+    assert (done.returncode, done.stdout) == (1, tag + "\n")
+    git(repo, "tag", "-d", "v1")
+    git(repo, "branch", f"{OWNER}-branch")
+    done = scan(repo, "--history", "--all", "../list")
+    assert (done.returncode, done.stdout) == (1, head + "\n")
+
+
+def test_history_ignores_replace_refs_and_textconv(repo):
+    git(repo, "config", "diff.hide.textconv", "true")
+    track(repo, ".gitattributes", "*.bin diff=hide\n")
+    track(repo, "a.bin", SECRET + "\n")
+    git(repo, "commit", "-q", "-m", "add")
+    hidden = git(repo, "rev-parse", "HEAD")
+    clean = git(repo, "commit-tree", "-m", "clean", git(repo, "mktree"))
+    git(repo, "replace", hidden, clean)
+    done = scan(repo, "--history", "../list")
+    assert (done.returncode, done.stdout) == (1, hidden + "\n")
+
+
 @pytest.mark.parametrize(
     "args",
     [
@@ -127,6 +179,8 @@ def test_history_prints_commit_hashes_only(repo):
         ("../missing",),
         ("../list", "no-such-path"),
         ("--history", "../list", "no-such-path"),
+        ("--all", "../list"),
+        ("--history", "--all"),
     ],
 )
 def test_usage_and_errors_exit_two(repo, args):

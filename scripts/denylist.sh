@@ -1,5 +1,7 @@
 #!/bin/sh
-# Usage: denylist.sh [--history] <list> [<pathspec>...]
+# Usage: denylist.sh [--history [--all]] <list> [<pathspec>...]
+# --all scans every ref, its name and tag message, and every commit message
+# whatever the pathspecs.
 # <list> holds one fixed string per line; blank and "#" lines are ignored.
 # Exits 0 when clean, 1 on hits, 2 on error. Matched text is never printed.
 set -eu
@@ -48,22 +50,43 @@ scan_tree() {
   report "$_scan_tree_work" 0 "$_scan_tree_work/matches"
 }
 
+# Each ref is reported by the hash it points to: its name may hold a listed string.
+append_refs() {
+  git --no-replace-objects for-each-ref \
+    --format='%01%(objectname)%0a%(refname)%0a%(contents)' >>"$1" ||
+    die 'git for-each-ref failed'
+}
+
 # Author fields are left out: only messages and diffs are scanned.
 scan_history() {
   _scan_history_work="$1"
-  shift
-  git -c core.quotePath=false log -p -m --no-color --no-ext-diff --text \
-    --format='%x01%H%n%B' -- "$@" >"$_scan_history_work/log" || die 'git log failed'
+  _scan_history_all="$2"
+  shift 2
+  if [ "$_scan_history_all" -eq 1 ]; then
+    set -- --all --full-history --sparse -- "$@"
+  else
+    set -- -- "$@"
+  fi
+  git --no-replace-objects -c core.quotePath=false log -p -m --no-color \
+    --no-ext-diff --no-textconv --text \
+    --format='%x01%H%n%B' "$@" >"$_scan_history_work/log" || die 'git log failed'
+  [ "$_scan_history_all" -eq 0 ] || append_refs "$_scan_history_work/log"
   report "$_scan_history_work" 1 "$_scan_history_work/log"
 }
 
 main() {
   _main_history=0
+  _main_all=0
   if [ "${1:-}" = '--history' ]; then
     _main_history=1
     shift
+    if [ "${1:-}" = '--all' ]; then
+      _main_all=1
+      shift
+    fi
   fi
-  [ "$#" -ge 1 ] || die 'usage: denylist.sh [--history] <list> [<pathspec>...]'
+  [ "${1:-}" != '--all' ] && [ "$#" -ge 1 ] ||
+    die 'usage: denylist.sh [--history [--all]] <list> [<pathspec>...]'
 
   _main_work=$(mktemp -d "${TMPDIR:-/tmp}/denylist.XXXXXX") || die 'mktemp failed'
   readonly _main_work
@@ -77,7 +100,7 @@ main() {
   _main_status=0
   # awk exits 2 on its own failures, which passes through as an error.
   if [ "$_main_history" -eq 1 ]; then
-    scan_history "$_main_work" "$@" || _main_status=$?
+    scan_history "$_main_work" "$_main_all" "$@" || _main_status=$?
   else
     scan_tree "$_main_work" "$@" || _main_status=$?
   fi
