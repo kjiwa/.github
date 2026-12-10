@@ -2,6 +2,7 @@ name: check
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -27,5 +28,7 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Lint scripts
         run: shellcheck -s sh -x scripts/*.sh
+      - name: Audit workflows
+        run: zizmor --offline .
       - name: Test scripts
         run: pytest scripts/tests

@@ -15,7 +15,8 @@ and takes precedence over this one.
 
 ## This repo specifically
 
-Changes here are default community files and the shared workflows other
-repos call. A change to `.github/workflows/privacy.yml` or `dependabot-automerge.yml` affects every repo
-that references it at `@main`; treat it with the same care as a
-security-relevant change.
+Besides default community files, this repo holds
+[workflows, actions, scripts and a hook](https://github.com/kjiwa/.github#what-this-provides)
+that other repos run. A caller on `@main` picks up a change on merge; one
+pinned to a commit SHA picks it up with its next version bump. Treat every
+change to that code as security-relevant.
