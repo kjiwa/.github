@@ -29,6 +29,6 @@ jobs:
       - name: Lint scripts
         run: shellcheck -s sh -x scripts/*.sh
       - name: Audit workflows
-        run: zizmor --offline .github/workflows actions
+        run: zizmor --offline .
       - name: Test scripts
         run: pytest scripts/tests

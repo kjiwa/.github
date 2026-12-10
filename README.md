@@ -41,7 +41,7 @@ Default community health files and shared GitHub Actions workflows for
   hook run, as POSIX sh. The workflows check out this repository at the called
   commit to run them. They are tested by `scripts/tests`; a contributor runs
   `shellcheck -s sh -x scripts/*.sh`, `pytest scripts/tests` and
-  `zizmor --offline .github/workflows actions`
+  `zizmor --offline .`
   (`pip install -r requirements-dev.txt` provides all three).
 
 ## Using a shared workflow from another repo

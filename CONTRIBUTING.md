@@ -15,9 +15,8 @@ and takes precedence over this one.
 
 ## This repo specifically
 
-Besides default community files, this repo holds code other repos run: the
-reusable workflows in `.github/workflows`, the composite actions in
-`actions`, the scripts they call in `scripts`, and the hook in
-`.pre-commit-hooks.yaml`. A caller on `@main` picks up a change on merge; one
+Besides default community files, this repo holds
+[workflows, actions, scripts and a hook](https://github.com/kjiwa/.github#what-this-provides)
+that other repos run. A caller on `@main` picks up a change on merge; one
 pinned to a commit SHA picks it up with its next version bump. Treat every
 change to that code as security-relevant.
