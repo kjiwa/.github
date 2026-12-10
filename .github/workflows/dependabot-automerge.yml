@@ -10,7 +10,8 @@ permissions: {}
 
 jobs:
   automerge:
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    # A run a person triggers cannot read Dependabot secrets.
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' # zizmor: ignore[bot-conditions] only narrows the author check
     runs-on: ubuntu-latest
     permissions: {}
     steps:
