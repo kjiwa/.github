@@ -30,8 +30,10 @@ Default community health files and shared GitHub Actions workflows for
   program. A caller opts in by calling it.
 - `.github/workflows/dependabot-automerge.yml`, a reusable workflow that
   enables squash auto-merge on a Dependabot pull request when its update is a
-  patch or minor bump. The caller's required checks gate the merge; a major
-  bump is left for manual review.
+  patch or minor bump, or bumps a single dependency named by a repo URL under
+  the caller's owner, such as this repository's pre-commit hook (a
+  commit-to-commit bump counts as major). The caller's required checks gate the
+  merge; any other major bump is left for manual review.
 - Composite actions `actions/privacy` and `actions/one-language`, the steps of
   the `privacy` and `one-language` jobs above (not `denylist`), for a caller
   that runs them as steps of its own job.
