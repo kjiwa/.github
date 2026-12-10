@@ -69,9 +69,23 @@ steps:
   - uses: kjiwa/.github/actions/privacy@<commit SHA> # main
 ```
 
-The auto-merge caller is a `pull_request` workflow whose job needs
-`contents: write` and `pull-requests: write`, and the repo needs
-`allow_auto_merge` on (managed in terraform-github).
+The auto-merge caller is a `pull_request` workflow. It merges with a GitHub App
+token, so the merge triggers the caller's `push` workflows. The repo needs the
+App installed, its private key in the `AUTOMERGE_PRIVATE_KEY` Dependabot
+secret, and `allow_auto_merge` on (the secret and the setting are managed in
+terraform-github).
+
+```yaml
+on: pull_request
+
+permissions: {}
+
+jobs:
+  automerge:
+    uses: kjiwa/.github/.github/workflows/dependabot-automerge.yml@<commit SHA> # main
+    secrets:
+      AUTOMERGE_PRIVATE_KEY: ${{ secrets.AUTOMERGE_PRIVATE_KEY }}
+```
 
 Callers pin a full commit SHA of `main` with a `# main` comment, like every
 other action, and Dependabot's `github-actions` ecosystem raises the bump.
